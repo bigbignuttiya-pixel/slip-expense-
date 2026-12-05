@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="รายจ่าย">
+<title>บันทึกรายจ่าย</title>
+<style>
+:root{
+  --blue:#1d4ed8; --blue2:#3b82f6; --blue-soft:#dbeafe; --bg:#eef4ff;
+  --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#cbd5e1;
+  --warn:#f59e0b; --warn-bg:#fff4dc; --danger:#dc2626;
+  --nav-h:72px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Sukhumvit Set","Noto Sans Thai","Leelawadee UI","Segoe UI",Tahoma,sans-serif;
+  font-size:17px; line-height:1.5;
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+}
+header.top{
+  position:sticky;top:0;z-index:5;
+  background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;
+  padding:calc(env(safe-area-inset-top) + 14px) 18px 14px;
+  box-shadow:0 2px 10px rgba(29,78,216,.25);
+}
+header.top h1{margin:0;font-size:1.25rem;font-weight:700}
+main{max-width:560px;margin:0 auto;padding:16px}
+.view{display:none}
+.view.on{display:block}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 1px 4px rgba(15,23,42,.06)}
+.muted{color:var(--muted);font-size:.92rem}
+.center{text-align:center}
+
+/* ปุ่ม */
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:.6rem;
+  width:100%;min-height:58px;padding:12px 18px;border:0;border-radius:18px;
+  font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;
+  transition:transform .08s ease, filter .15s ease;
+}
+.btn:active{transform:scale(.97);filter:brightness(.95)}
+.btn + .btn{margin-top:12px}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 4px 14px rgba(29,78,216,.3)}
+.btn-light{background:var(--blue-soft);color:var(--blue)}
+.btn-ghost{background:transparent;color:var(--muted)}
+.btn-danger{background:#fee2e2;color:var(--danger)}
+.btn-big{min-height:88px;font-size:1.25rem;border-radius:22px}
+.btn .ico{font-size:1.5em}
+.btn[disabled]{opacity:.5}
+
+/* ฟอร์ม */
+.field{margin-bottom:16px}
+.field > label{display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:6px}
+.field .warn{display:none;color:#b45309;font-size:.85rem;font-weight:600}
+.field input{
+  width:100%;min-height:54px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;
+  font:inherit;font-size:17px;background:#fff;color:var(--text);
+}
+.field input:focus{outline:none;border-color:var(--blue2);box-shadow:0 0 0 3px rgba(59,130,246,.2)}
+.field.low input{border-color:var(--warn);background:var(--warn-bg)}
+.field.low .warn{display:inline}
+.field.low .chips{outline:3px solid var(--warn);outline-offset:4px;border-radius:14px;background:var(--warn-bg)}
+.sub{font-size:.88rem;color:var(--muted);margin-top:4px}
+.amount-input{font-size:1.5rem !important;font-weight:700}
+
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chips.two{grid-template-columns:1fr 1fr}
+.chip{
+  min-height:52px;padding:6px 4px;border-radius:14px;border:2px solid var(--line);background:#fff;
+  font:inherit;font-size:.95rem;font-weight:600;color:var(--text);cursor:pointer;line-height:1.2;
+}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+.banner{border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:.95rem}
+.banner.warn{background:var(--warn-bg);border:2px solid var(--warn);color:#78350f}
+.banner.info{background:var(--blue-soft);color:#1e3a8a}
+
+.thumb{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:14px;background:#f1f5f9;margin-bottom:14px;cursor:zoom-in}
+.thumb.big{max-height:none;cursor:zoom-out}
+
+/* โหลด */
+.loading{display:none;flex-direction:column;align-items:center;gap:14px;padding:26px 0}
+.loading.on{display:flex}
+.spinner{width:52px;height:52px;border:5px solid var(--blue-soft);border-top-color:var(--blue);border-radius:50%;animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.preview{max-width:70%;max-height:220px;border-radius:12px;opacity:.85}
+
+/* ตัวเลือกเดือน */
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.monthbar .lbl{font-size:1.15rem;font-weight:700;text-align:center;flex:1}
+.mbtn{width:56px;height:56px;border-radius:16px;border:0;background:#fff;color:var(--blue);font-size:1.4rem;font-weight:700;box-shadow:0 1px 4px rgba(15,23,42,.08);cursor:pointer}
+.mbtn:active{transform:scale(.94)}
+
+/* รายการ */
+.total-box{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;border-radius:20px;padding:18px;margin-bottom:14px}
+.total-box .k{opacity:.85;font-size:.95rem}
+.total-box .v{font-size:2rem;font-weight:800;letter-spacing:.3px}
+.total-box .s{opacity:.9;font-size:.9rem}
+.day-h{font-size:.88rem;color:var(--muted);font-weight:700;margin:14px 6px 6px}
+.item{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  background:#fff;border:0;border-radius:16px;padding:12px 14px;margin-bottom:8px;
+  font:inherit;color:inherit;cursor:pointer;min-height:68px;box-shadow:0 1px 3px rgba(15,23,42,.05);
+}
+.item:active{background:#f1f5ff}
+.item .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;flex:none}
+.item .mid{flex:1;min-width:0}
+.item .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .meta{font-size:.85rem;color:var(--muted)}
+.item .amt{font-weight:800;font-size:1.05rem;white-space:nowrap}
+.empty{text-align:center;color:var(--muted);padding:36px 10px}
+.empty .big{font-size:3rem}
+
+/* สรุป */
+.donut-wrap{display:flex;justify-content:center;margin:6px 0 10px}
+.bars .row{margin-bottom:14px}
+.bars .top{display:flex;justify-content:space-between;gap:8px;font-weight:600;margin-bottom:6px}
+.bars .top .r{white-space:nowrap}
+.bars .top .pct{color:var(--muted);font-weight:500;font-size:.9rem;margin-left:6px}
+.bars .track{height:14px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.bars .fill{height:100%;border-radius:99px;transition:width .4s ease}
+.delta-up{color:#fecaca}.delta-down{color:#bbf7d0}
+
+/* แท็บล่าง */
+nav.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:10;
+  display:grid;grid-template-columns:repeat(4,1fr);
+  background:#fff;border-top:1px solid #e2e8f0;
+  padding-bottom:env(safe-area-inset-bottom);
+  box-shadow:0 -4px 16px rgba(15,23,42,.06);
+}
+nav.tabs button{
+  height:var(--nav-h);border:0;background:none;font:inherit;font-size:.85rem;font-weight:600;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;
+}
+nav.tabs button .ti{font-size:1.6rem;line-height:1;filter:grayscale(1);opacity:.7}
+nav.tabs button.on{color:var(--blue)}
+nav.tabs button.on .ti{filter:none;opacity:1}
+
+#toast{
+  position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+  transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+  background:#0f172a;color:#fff;padding:12px 18px;border-radius:14px;font-size:.95rem;
+  max-width:90vw;text-align:center;transition:all .25s ease;z-index:20;
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.hidden{display:none !important}
+.row2{display:flex;gap:10px}
+.row2 > *{flex:1}
+.row2 .btn + .btn{margin-top:0}
+.keywrap{position:relative}
+.keywrap input{padding-right:64px}
+.eye{position:absolute;right:6px;top:6px;width:50px;height:42px;border:0;border-radius:10px;background:var(--blue-soft);font-size:1.2rem;cursor:pointer}
+h2{font-size:1.1rem;margin:0 0 12px}
+</style>
+</head>
+<body>
+
+<header class="top"><h1 id="title">สแกนสลิป / ใบเสร็จ</h1></header>
+
+<main>
+
+<!-- ===== สแกน ===== -->
+<section id="v-scan" class="view on">
+  <div id="noKeyBanner" class="banner warn hidden">
+    ⚠️ ยังไม่ได้ใส่ OpenAI API Key — ไปที่แท็บ <b>ตั้งค่า</b> ก่อนเริ่มสแกน
+  </div>
+
+  <div id="scanButtons">
+    <label class="btn btn-primary btn-big" for="camInput"><span class="ico">📷</span> ถ่ายรูป</label>
+    <input id="camInput" type="file" accept="image/*" capture="environment" hidden>
+    <div style="height:12px"></div>
+    <label class="btn btn-light btn-big" for="picInput"><span class="ico">🖼️</span> เลือกรูปจากเครื่อง</label>
+    <input id="picInput" type="file" accept="image/*" hidden>
+    <div style="height:12px"></div>
+    <button class="btn btn-ghost" id="manualBtn">✏️ เพิ่มรายการเองโดยไม่ใช้รูป</button>
+  </div>
+
+  <div class="card loading" id="loading">
+    <img id="loadingImg" class="preview" alt="">
+    <div class="spinner"></div>
+    <div id="loadingText"><b>กำลังอ่านเอกสาร…</b></div>
+    <div class="muted">ปกติใช้เวลา 3–10 วินาที</div>
+  </div>
+
+  <div class="card muted" id="scanTips">
+    💡 <b>เคล็ดลับ:</b> ถ่ายให้เห็นทั้งใบ ตรง ไม่เบลอ และมีแสงพอ<br>
+    แอปจะย่อรูปก่อนส่งเพื่อประหยัดค่าใช้จ่าย และ<b>ไม่เก็บรูปไว้</b>ในเครื่อง
+  </div>
+</section>
+
+<!-- ===== ตรวจสอบ / แก้ไข ===== -->
+<section id="v-review" class="view">
+  <div id="dupBanner" class="banner warn hidden"></div>
+  <div id="lowBanner" class="banner info hidden">ช่องที่มี<b>กรอบสีส้ม</b> คือช่องที่ AI ไม่มั่นใจ กรุณาตรวจสอบก่อนบันทึก</div>
+
+  <img id="rvImg" class="thumb hidden" alt="รูปเอกสาร (แตะเพื่อขยาย)">
+
+  <div class="card">
+    <div class="field" data-f="payee">
+      <label for="fPayee">ชื่อร้าน / ผู้รับเงิน <span class="warn">⚠️ ไม่แน่ใจ</span></label>
+      <input id="fPayee" type="text" autocomplete="off" placeholder="เช่น ร้านข้าวมันไก่ป้าแดง">
+    </div>
+
+    <div class="field" data-f="amount">
+      <label for="fAmount">ยอดเงินรวม (บาท) <span class="warn">⚠️ ไม่แน่ใจ</span></label>
+      <input id="fAmount" class="amount-input" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">
+    </div>
+
+    <div class="field" data-f="date">
+      <label for="fDate">วันที่ <span class="warn">⚠️ ไม่แน่ใจ</span></label>
+      <input id="fDate" type="date">
+      <div class="sub" id="dateBE"></div>
+    </div>
+
+    <div class="field" data-f="category">
+      <label>หมวด <span class="warn">⚠️ ไม่แน่ใจ</span></label>
+      <div class="chips" id="catChips"></div>
+    </div>
+
+    <div class="field" data-f="doc_type">
+      <label>ประเภทเอกสาร <span class="warn">⚠️ ไม่แน่ใจ</span></label>
+      <div class="chips two" id="typeChips"></div>
+    </div>
+
+    <div class="field" data-f="ref_no">
+      <label for="fRef">เลขอ้างอิง / เลขที่ใบเสร็จ <span class="muted">(ถ้ามี)</span></label>
+      <input id="fRef" type="text" autocomplete="off" placeholder="ใช้ตรวจจับสลิปซ้ำ">
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="saveBtn">💾 บันทึก</button>
+  <button class="btn btn-light" id="cancelBtn">ยกเลิก</button>
+  <button class="btn btn-danger hidden" id="deleteBtn">🗑️ ลบรายการนี้</button>
+</section>
+
+<!-- ===== รายการ ===== -->
+<section id="v-list" class="view">
+  <div class="monthbar">
+    <button class="mbtn" data-mstep="-1" aria-label="เดือนก่อน">◀</button>
+    <div class="lbl" data-mlabel></div>
+    <button class="mbtn" data-mstep="1" aria-label="เดือนถัดไป">▶</button>
+  </div>
+  <div class="total-box">
+    <div class="k">รวมทั้งเดือน</div>
+    <div class="v" id="listTotal">฿0.00</div>
+    <div class="s" id="listCount"></div>
+  </div>
+  <div id="listBody"></div>
+</section>
+
+<!-- ===== สรุป ===== -->
+<section id="v-sum" class="view">
+  <div class="monthbar">
+    <button class="mbtn" data-mstep="-1" aria-label="เดือนก่อน">◀</button>
+    <div class="lbl" data-mlabel></div>
+    <button class="mbtn" data-mstep="1" aria-label="เดือนถัดไป">▶</button>
+  </div>
+  <div class="total-box">
+    <div class="k">ยอดรวมทั้งเดือน</div>
+    <div class="v" id="sumTotal">฿0.00</div>
+    <div class="s" id="sumSub"></div>
+  </div>
+  <div class="card" id="sumCard">
+    <h2>แยกตามหมวด</h2>
+    <div class="donut-wrap" id="donut"></div>
+    <div class="bars" id="bars"></div>
+  </div>
+</section>
+
+<!-- ===== ตั้งค่า ===== -->
+<section id="v-set" class="view">
+  <div class="card">
+    <h2>🔑 OpenAI API Key</h2>
+    <div class="field">
+      <div class="keywrap">
+        <input id="sKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-...">
+        <button class="eye" id="eyeBtn" type="button" aria-label="แสดง/ซ่อน">👁️</button>
+      </div>
+      <div class="sub">Key เก็บไว้ในเครื่องนี้เท่านั้น ส่งตรงไปที่ OpenAI ไม่ผ่านเซิร์ฟเวอร์อื่น<br>แนะนำให้ตั้งวงเงินการใช้ (usage limit) ในบัญชี OpenAI</div>
+    </div>
+    <div class="field">
+      <label for="sModel">โมเดล</label>
+      <input id="sModel" type="text" list="modelList" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <datalist id="modelList">
+        <option value="gpt-4.1-mini"><option value="gpt-4o-mini"><option value="gpt-5-mini"><option value="gpt-4.1"><option value="gpt-4o">
+      </datalist>
+      <div class="sub">รุ่น mini ราคาถูก เพียงพอสำหรับสลิปส่วนใหญ่ ถ้าอ่านผิดบ่อยให้ลองรุ่นใหญ่ขึ้น</div>
+    </div>
+    <div class="row2">
+      <button class="btn btn-primary" id="saveSetBtn">บันทึก</button>
+      <button class="btn btn-light" id="testBtn">ทดสอบ Key</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>💾 สำรองข้อมูล</h2>
+    <p class="muted" style="margin-top:0">ข้อมูลเก็บในเบราว์เซอร์ หากล้างข้อมูลเบราว์เซอร์จะหายทั้งหมด ควรส่งออกไว้เป็นระยะ</p>
+    <button class="btn btn-light" id="exportBtn">⬇️ ส่งออกข้อมูล (JSON)</button>
+    <label class="btn btn-light" for="importInput" style="margin-top:12px">⬆️ นำเข้าข้อมูล</label>
+    <input id="importInput" type="file" accept="application/json,.json" hidden>
+    <div class="sub center" id="dataInfo" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <button class="btn btn-danger" id="clearBtn">ลบข้อมูลรายจ่ายทั้งหมด</button>
+  </div>
+</section>
+
+</main>
+
+<nav class="tabs">
+  <button data-tab="scan" class="on"><span class="ti">📷</span>สแกน</button>
+  <button data-tab="list"><span class="ti">📋</span>รายการ</button>
+  <button data-tab="sum"><span class="ti">📊</span>สรุป</button>
+  <button data-tab="set"><span class="ti">⚙️</span>ตั้งค่า</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* ================= ค่าคงที่ ================= */
+const CATS = [
+  {name:"อาหาร",           icon:"🍜", color:"#2563eb"},
+  {name:"เดินทาง",          icon:"🚗", color:"#06b6d4"},
+  {name:"ของใช้",           icon:"🛍️", color:"#8b5cf6"},
+  {name:"บิลและค่าบริการ",   icon:"🧾", color:"#14b8a6"},
+  {name:"สุขภาพ",           icon:"💊", color:"#f43f5e"},
+  {name:"อื่นๆ",            icon:"📦", color:"#94a3b8"},
+];
+const DOC_TYPES = ["ใบเสร็จ","สลิปโอนเงิน"];
+const LOW_CONF = 0.8;          // ต่ำกว่านี้ = ไม่มั่นใจ
+const MAX_SIDE = 1280;         // ย่อรูปให้ด้านยาวไม่เกินนี้ (px)
+const JPEG_Q = 0.8;
+const DEFAULT_MODEL = "gpt-4.1-mini";
+const K_ITEMS = "slipexp.items.v1";
+const K_SET = "slipexp.settings.v1";
+const TH_MON_S = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const TH_MON_L = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+
+/* ================= Storage ================= */
+function loadJSON(k, def){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? def; }catch{ return def; } }
+function saveJSON(k, v){
+  try{ localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch(e){ toast("บันทึกไม่สำเร็จ: พื้นที่เก็บข้อมูลเต็มหรือถูกปิด"); return false; }
+}
+let items = loadJSON(K_ITEMS, []);
+if(!Array.isArray(items)) items = [];
+const getSettings = () => Object.assign({key:"", model:DEFAULT_MODEL}, loadJSON(K_SET, {}));
+const persist = () => saveJSON(K_ITEMS, items);
+
+/* ================= ยูทิล ================= */
+function pad(n){ return String(n).padStart(2,"0"); }
+function todayISO(){ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function fmtMoney(n){ return "฿" + Number(n||0).toLocaleString("th-TH",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtDateTH(iso){
+  if(!iso) return "";
+  const [y,m,d] = iso.split("-").map(Number);
+  return `${d} ${TH_MON_S[m-1]} ${y+543}`;
+}
+function monthLabel(y,m){ return `${TH_MON_L[m-1]} ${y+543}`; }
+function catOf(name){ return CATS.find(c=>c.name===name) || CATS[CATS.length-1]; }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function clamp01(x){ x = Number(x); return isFinite(x) ? Math.max(0, Math.min(1, x)) : 0; }
+function parseAmount(s){
+  const n = parseFloat(String(s).replace(/[,\s฿บาท]/g,""));
+  return isFinite(n) ? Math.round(n*100)/100 : NaN;
+}
+let toastTimer;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("on"), 2600);
+}
+
+/* แปลงปีที่พิมพ์บนเอกสาร (พ.ศ./ค.ศ./2 หลัก) → วันที่ ค.ศ. YYYY-MM-DD */
+function normalizeDate(day, month, yearPrinted){
+  let d = parseInt(day), m = parseInt(month), y = parseInt(yearPrinted);
+  if(!d || !m || !y || m<1 || m>12 || d<1 || d>31) return null;
+  if(y < 100){
+    // ปี 2 หลัก: สลิปไทยมักเป็น พ.ศ. (เช่น 69 = 2569) ถ้าน้อยกว่า 40 ถือเป็น ค.ศ. (เช่น 26 = 2026)
+    y = (y >= 40) ? (2500 + y - 543) : (2000 + y);
+  } else if(y > 2400){
+    y -= 543;                       // พ.ศ. → ค.ศ.
+  }
+  if(y < 1990 || y > 2200) return null;
+  const dt = new Date(y, m-1, d);
+  if(dt.getFullYear()!==y || dt.getMonth()!==m-1 || dt.getDate()!==d) return null; // วันที่ไม่มีจริง
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+
+/* ================= ย่อรูป ================= */
+function loadImage(src){
+  return new Promise((res, rej)=>{ const im = new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error("IMG")); im.src = src; });
+}
+async function resizeImage(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await loadImage(url);  // เบราว์เซอร์ปัจจุบันหมุนรูปตาม EXIF ให้อัตโนมัติ
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+    const cw = Math.round(w*scale), ch = Math.round(h*scale);
+    const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0,0,cw,ch);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, cw, ch);
+    return cv.toDataURL("image/jpeg", JPEG_Q);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ================= OpenAI ================= */
+const SCHEMA = {
+  type:"object", additionalProperties:false,
+  required:["payee","day","month","year_as_printed","amount","category","doc_type","ref_no","confidence"],
+  properties:{
+    payee:{type:"string"},
+    day:{type:"integer"},
+    month:{type:"integer"},
+    year_as_printed:{type:"integer"},
+    amount:{type:"number"},
+    category:{type:"string", enum:CATS.map(c=>c.name)},
+    doc_type:{type:"string", enum:DOC_TYPES},
+    ref_no:{type:"string"},
+    confidence:{
+      type:"object", additionalProperties:false,
+      required:["payee","date","amount","category","doc_type"],
+      properties:{payee:{type:"number"},date:{type:"number"},amount:{type:"number"},category:{type:"number"},doc_type:{type:"number"}}
+    }
+  }
+};
+const PROMPT = `คุณคือระบบอ่านใบเสร็จและสลิปโอนเงิน (ส่วนใหญ่เป็นภาษาไทย) เพื่อบันทึกรายจ่ายส่วนตัว ตอบเป็น JSON ตาม schema เท่านั้น
+
+กฎแต่ละช่อง:
+- payee: ใบเสร็จ = ชื่อร้าน/บริษัทที่ออกใบเสร็จ; สลิปโอนเงิน = ชื่อ "ผู้รับเงิน" (ห้ามใช้ชื่อผู้โอน) ถ้าผู้รับเป็นร้านค้าให้ใช้ชื่อร้าน ไม่พบให้ใส่ ""
+- day, month, year_as_printed: วันที่ทำรายการ month เป็นตัวเลข 1-12 (ม.ค.=1 … ธ.ค.=12)
+  year_as_printed ต้องเป็นตัวเลขปี "ตามที่พิมพ์บนเอกสารจริง" ห้ามแปลงเอง เช่น 2569, 69, 2026, 26
+  ถ้าไม่พบวันที่ ให้ใส่ 0 ทั้งสามช่อง
+- amount: ยอดที่จ่ายจริงสุทธิเป็นบาท (รวม VAT และหักส่วนลดแล้ว) สำหรับสลิปคือจำนวนเงินที่โอน ไม่รวมค่าธรรมเนียม ไม่พบให้ใส่ 0
+- category: เลือก 1 หมวด
+  อาหาร = ร้านอาหาร คาเฟ่ เครื่องดื่ม ฟู้ดเดลิเวอรี
+  เดินทาง = น้ำมัน ทางด่วน แท็กซี่ Grab/Bolt รถไฟฟ้า รถโดยสาร ที่จอดรถ ตั๋วเดินทาง
+  ของใช้ = ซูเปอร์มาร์เก็ต ห้าง ของใช้ในบ้าน เสื้อผ้า อุปกรณ์ ช้อปปิ้งออนไลน์
+  บิลและค่าบริการ = ค่าไฟ ค่าน้ำ อินเทอร์เน็ต โทรศัพท์ สตรีมมิ่ง ประกัน ค่าเช่า ค่าส่วนกลาง
+  สุขภาพ = โรงพยาบาล คลินิก ร้านยา ทันตกรรม ฟิตเนส
+  อื่นๆ = ไม่เข้าหมวดใด หรือโอนให้บุคคลโดยไม่ทราบวัตถุประสงค์
+- doc_type: "ใบเสร็จ" หรือ "สลิปโอนเงิน" (สลิปจาก Mobile Banking/PromptPay/QR = สลิปโอนเงิน)
+- ref_no: เลขที่รายการ/เลขอ้างอิงบนสลิป หรือเลขที่ใบเสร็จ ไม่พบให้ใส่ ""
+- confidence: ค่า 0-1 ของแต่ละช่อง ประเมินอย่างตรงไปตรงมา
+  ถ้าภาพเบลอ ถูกตัด อ่านไม่ชัด หรือต้องเดา ให้ต่ำกว่า 0.6
+  category ที่เดาจากชื่อร้านอย่างเดียว (เช่น ร้านสะดวกซื้อ) ให้ไม่เกิน 0.7
+  ถ้าภาพไม่ใช่ใบเสร็จหรือสลิป ให้ทุกช่องต่ำกว่า 0.3`;
+
+function friendlyApiError(status, msg){
+  if(status===401) return "API Key ไม่ถูกต้อง กรุณาตรวจสอบในหน้าตั้งค่า";
+  if(status===429) return "เครดิต OpenAI หมดหรือเรียกใช้ถี่เกินไป ลองใหม่ภายหลัง";
+  if(status===404 || /model/i.test(msg||"")) return "ไม่พบโมเดลนี้ หรือบัญชีไม่มีสิทธิ์ใช้ ลองเปลี่ยนโมเดลในหน้าตั้งค่า";
+  if(status>=500) return "เซิร์ฟเวอร์ OpenAI มีปัญหาชั่วคราว ลองใหม่อีกครั้ง";
+  return "เกิดข้อผิดพลาด: " + (msg || ("HTTP " + status));
+}
+
+async function readDocument(dataUrl){
+  const s = getSettings();
+  if(!s.key) throw new Error("ยังไม่ได้ใส่ API Key กรุณาไปที่หน้าตั้งค่า");
+  const body = {
+    model: s.model || DEFAULT_MODEL,
+    messages: [
+      {role:"system", content: PROMPT},
+      {role:"user", content: [
+        {type:"text", text:"อ่านเอกสารในภาพนี้"},
+        {type:"image_url", image_url:{url:dataUrl, detail:"high"}}
+      ]}
+    ],
+    response_format: {type:"json_schema", json_schema:{name:"expense", strict:true, schema:SCHEMA}}
+  };
+  let res;
+  try{
+    res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "Authorization":"Bearer " + s.key},
+      body: JSON.stringify(body)
+    });
+  }catch(e){ throw new Error("เชื่อมต่ออินเทอร์เน็ตไม่ได้ กรุณาตรวจสอบสัญญาณ"); }
+  let json = null; try{ json = await res.json(); }catch{}
+  if(!res.ok) throw new Error(friendlyApiError(res.status, json?.error?.message));
+  const msg = json?.choices?.[0]?.message;
+  if(msg?.refusal) throw new Error("AI ปฏิเสธการอ่านภาพนี้");
+  try{ return JSON.parse(msg.content); }
+  catch{ throw new Error("AI ตอบกลับในรูปแบบที่อ่านไม่ได้ ลองใหม่อีกครั้ง"); }
+}
+
+/* ตรวจผลจาก AI ด้วยกฎของแอปเอง */
+function postProcess(r){
+  const conf = {
+    payee: clamp01(r.confidence?.payee), date: clamp01(r.confidence?.date),
+    amount: clamp01(r.confidence?.amount), category: clamp01(r.confidence?.category),
+    doc_type: clamp01(r.confidence?.doc_type)
+  };
+  const rec = {
+    payee: String(r.payee||"").trim(),
+    date: normalizeDate(r.day, r.month, r.year_as_printed),
+    amount: Number(r.amount),
+    category: CATS.some(c=>c.name===r.category) ? r.category : "อื่นๆ",
+    docType: DOC_TYPES.includes(r.doc_type) ? r.doc_type : "ใบเสร็จ",
+    ref: String(r.ref_no||"").trim()
+  };
+  if(!rec.payee) conf.payee = 0;
+  if(!isFinite(rec.amount) || rec.amount <= 0){ rec.amount = ""; conf.amount = 0; }
+  if(!rec.date){ rec.date = todayISO(); conf.date = 0; }
+  else{
+    const t = new Date(todayISO()), d = new Date(rec.date);
+    const diffDays = (d - t) / 864e5;
+    if(diffDays > 1) conf.date = Math.min(conf.date, 0.3);          // วันที่ในอนาคต
+    if(diffDays < -730) conf.date = Math.min(conf.date, 0.5);       // เก่ากว่า 2 ปี น่าสงสัย
+  }
+  return {rec, conf};
+}
+
+/* ================= การนำทาง ================= */
+const TITLES = {scan:"สแกนสลิป / ใบเสร็จ", review:"ตรวจสอบข้อมูล", list:"รายการรายจ่าย", sum:"สรุปรายเดือน", set:"ตั้งค่า"};
+let currentView = "scan";
+function show(view){
+  currentView = view;
+  $$(".view").forEach(v=>v.classList.toggle("on", v.id === "v-"+view));
+  $$("nav.tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab === (view==="review" ? reviewFrom : view)));
+  $("#title").textContent = TITLES[view];
+  if(view==="scan") refreshScan();
+  if(view==="list") renderList();
+  if(view==="sum") renderSummary();
+  if(view==="set") renderSettings();
+  window.scrollTo(0,0);
+}
+$$("nav.tabs button").forEach(b=>b.addEventListener("click", ()=>{
+  if(currentView==="review" && reviewDirty && !confirm("ยังไม่ได้บันทึก ต้องการออกจากหน้านี้หรือไม่?")) return;
+  show(b.dataset.tab);
+}));
+
+/* ================= หน้าสแกน ================= */
+function refreshScan(){
+  $("#noKeyBanner").classList.toggle("hidden", !!getSettings().key);
+}
+let busy = false;
+async function handleFile(file){
+  if(!file || busy) return;
+  if(!getSettings().key){ toast("กรุณาใส่ API Key ก่อน"); show("set"); return; }
+  busy = true;
+  $("#scanButtons").classList.add("hidden"); $("#scanTips").classList.add("hidden");
+  $("#loading").classList.add("on");
+  $("#loadingText").innerHTML = "<b>กำลังเตรียมรูป…</b>";
+  try{
+    const dataUrl = await resizeImage(file);
+    $("#loadingImg").src = dataUrl;
+    $("#loadingText").innerHTML = "<b>AI กำลังอ่านเอกสาร…</b>";
+    const raw = await readDocument(dataUrl);
+    const {rec, conf} = postProcess(raw);
+    openReview({mode:"new", rec, conf, img:dataUrl});
+  }catch(e){
+    alert(e.message === "IMG" ? "เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น" : e.message);
+    show("scan");
+  }finally{
+    busy = false;
+    $("#loading").classList.remove("on"); $("#loadingImg").removeAttribute("src");
+    $("#scanButtons").classList.remove("hidden"); $("#scanTips").classList.remove("hidden");
+    $("#camInput").value = ""; $("#picInput").value = "";
+  }
+}
+$("#camInput").addEventListener("change", e=>handleFile(e.target.files[0]));
+$("#picInput").addEventListener("change", e=>handleFile(e.target.files[0]));
+$("#manualBtn").addEventListener("click", ()=>openReview({
+  mode:"new", rec:{payee:"", date:todayISO(), amount:"", category:"", docType:"ใบเสร็จ", ref:""}, conf:null, img:null
+}));
+
+/* ================= หน้าตรวจสอบ / แก้ไข ================= */
+let draft = null, reviewDirty = false, reviewFrom = "scan";
+function buildChips(){
+  $("#catChips").innerHTML = CATS.map(c=>`<button type="button" class="chip" data-v="${c.name}">${c.icon}<br>${c.name}</button>`).join("");
+  $("#typeChips").innerHTML = DOC_TYPES.map(t=>`<button type="button" class="chip" data-v="${t}">${t==="ใบเสร็จ"?"🧾":"📲"} ${t}</button>`).join("");
+  for(const id of ["#catChips","#typeChips"]){
+    $(id).addEventListener("click", e=>{
+      const b = e.target.closest(".chip"); if(!b) return;
+      setChip(id, b.dataset.v); markTouched(b); reviewDirty = true;
+    });
+  }
+}
+function setChip(id, v){ $$(".chip", $(id)).forEach(c=>c.classList.toggle("on", c.dataset.v===v)); }
+function getChip(id){ return $(".chip.on", $(id))?.dataset.v || ""; }
+function markTouched(el){ el.closest(".field")?.classList.remove("low"); updateLowBanner(); }
+function updateLowBanner(){ $("#lowBanner").classList.toggle("hidden", !$(".field.low", $("#v-review"))); }
+function updateDateBE(){ const v = $("#fDate").value; $("#dateBE").textContent = v ? "พ.ศ.: " + fmtDateTH(v) : ""; }
+
+function openReview({mode, rec, conf, img, id}){
+  draft = {mode, id};
+  reviewFrom = mode==="edit" ? "list" : "scan";
+  $("#fPayee").value = rec.payee || "";
+  $("#fAmount").value = rec.amount === "" || rec.amount == null ? "" : Number(rec.amount).toFixed(2);
+  $("#fDate").value = rec.date || todayISO();
+  $("#fRef").value = rec.ref || "";
+  setChip("#catChips", rec.category || "");
+  setChip("#typeChips", rec.docType || "ใบเสร็จ");
+  updateDateBE();
+
+  $$(".field", $("#v-review")).forEach(f=>{
+    const k = f.dataset.f;
+    f.classList.toggle("low", !!conf && k in conf && conf[k] < LOW_CONF);
+  });
+  updateLowBanner();
+
+  const im = $("#rvImg");
+  if(img){ im.src = img; im.classList.remove("hidden","big"); } else { im.removeAttribute("src"); im.classList.add("hidden"); }
+
+  $("#deleteBtn").classList.toggle("hidden", mode!=="edit");
+  $("#saveBtn").textContent = mode==="edit" ? "💾 บันทึกการแก้ไข" : "💾 บันทึก";
+  checkDuplicate();
+  reviewDirty = false;
+  show("review");
+}
+$("#rvImg").addEventListener("click", e=>e.currentTarget.classList.toggle("big"));
+for(const id of ["#fPayee","#fAmount","#fDate","#fRef"]){
+  $(id).addEventListener("input", e=>{ markTouched(e.target); reviewDirty = true; if(id==="#fDate") updateDateBE(); checkDuplicate(); });
+}
+
+function checkDuplicate(){
+  const ref = $("#fRef").value.trim();
+  const amt = parseAmount($("#fAmount").value);
+  const date = $("#fDate").value;
+  const payee = $("#fPayee").value.trim();
+  const dup = items.find(it => it.id !== draft?.id && (
+    (ref && it.ref && it.ref === ref) ||
+    (it.amount === amt && it.date === date && payee && it.payee === payee)
+  ));
+  const b = $("#dupBanner");
+  if(dup){
+    b.innerHTML = `⚠️ <b>อาจเป็นรายการซ้ำ</b> — มีรายการ “${esc(dup.payee)}” ${fmtMoney(dup.amount)} วันที่ ${fmtDateTH(dup.date)} บันทึกไว้แล้ว`;
+    b.classList.remove("hidden");
+  } else b.classList.add("hidden");
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+$("#saveBtn").addEventListener("click", ()=>{
+  const payee = $("#fPayee").value.trim();
+  const amount = parseAmount($("#fAmount").value);
+  const date = $("#fDate").value;
+  const category = getChip("#catChips");
+  const docType = getChip("#typeChips") || "ใบเสร็จ";
+  const ref = $("#fRef").value.trim();
+  if(!payee){ toast("กรุณาใส่ชื่อร้านหรือผู้รับเงิน"); $("#fPayee").focus(); return; }
+  if(!isFinite(amount) || amount <= 0){ toast("กรุณาใส่ยอดเงินให้ถูกต้อง"); $("#fAmount").focus(); return; }
+  if(!date){ toast("กรุณาเลือกวันที่"); return; }
+  if(!category){ toast("กรุณาเลือกหมวด"); return; }
+
+  if(draft.mode==="edit"){
+    const it = items.find(x=>x.id===draft.id);
+    if(it) Object.assign(it, {payee, amount, date, category, docType, ref, updatedAt:Date.now()});
+  } else {
+    items.push({id:uid(), payee, amount, date, category, docType, ref, createdAt:Date.now()});
+  }
+  if(!persist()) return;
+  reviewDirty = false;
+  const [y,m] = date.split("-").map(Number); cur = {y, m};
+  toast(draft.mode==="edit" ? "แก้ไขเรียบร้อย" : "บันทึกแล้ว ✓");
+  show("list");
+});
+$("#cancelBtn").addEventListener("click", ()=>{
+  if(reviewDirty && !confirm("ยกเลิกโดยไม่บันทึก?")) return;
+  reviewDirty = false; show(reviewFrom);
+});
+$("#deleteBtn").addEventListener("click", ()=>{
+  if(!confirm("ลบรายการนี้ใช่หรือไม่?")) return;
+  items = items.filter(x=>x.id!==draft.id);
+  persist(); reviewDirty = false; toast("ลบแล้ว"); show("list");
+});
+
+/* ================= เดือนที่เลือก ================= */
+let cur = (()=>{ const d = new Date(); return {y:d.getFullYear(), m:d.getMonth()+1}; })();
+function monthItems(y, m){
+  const p = `${y}-${pad(m)}-`;
+  return items.filter(it=>it.date?.startsWith(p));
+}
+$$("[data-mstep]").forEach(b=>b.addEventListener("click", ()=>{
+  let {y, m} = cur; m += Number(b.dataset.mstep);
+  if(m<1){ m=12; y--; } if(m>12){ m=1; y++; }
+  cur = {y, m};
+  currentView==="list" ? renderList() : renderSummary();
+}));
+function renderMonthLabels(){ $$("[data-mlabel]").forEach(el=>el.textContent = monthLabel(cur.y, cur.m)); }
+
+/* ================= หน้ารายการ ================= */
+function renderList(){
+  renderMonthLabels();
+  const list = monthItems(cur.y, cur.m).sort((a,b)=> b.date.localeCompare(a.date) || (b.createdAt||0)-(a.createdAt||0));
+  const total = list.reduce((s,x)=>s+x.amount, 0);
+  $("#listTotal").textContent = fmtMoney(total);
+  $("#listCount").textContent = `${list.length} รายการ`;
+  const body = $("#listBody");
+  if(!list.length){
+    body.innerHTML = `<div class="empty"><div class="big">🗒️</div>ยังไม่มีรายจ่ายในเดือนนี้</div>`;
+    return;
+  }
+  let html = "", lastDate = "";
+  for(const it of list){
+    if(it.date !== lastDate){
+      const dayTotal = list.filter(x=>x.date===it.date).reduce((s,x)=>s+x.amount,0);
+      html += `<div class="day-h">${fmtDateTH(it.date)} · ${fmtMoney(dayTotal)}</div>`;
+      lastDate = it.date;
+    }
+    const c = catOf(it.category);
+    html += `<button class="item" data-id="${it.id}">
+      <span class="ic" style="background:${c.color}22">${c.icon}</span>
+      <span class="mid"><div class="nm">${esc(it.payee)}</div><div class="meta">${c.name} · ${esc(it.docType||"")}</div></span>
+      <span class="amt">${fmtMoney(it.amount)}</span>
+    </button>`;
+  }
+  body.innerHTML = html;
+}
+$("#listBody").addEventListener("click", e=>{
+  const b = e.target.closest(".item"); if(!b) return;
+  const it = items.find(x=>x.id===b.dataset.id); if(!it) return;
+  openReview({mode:"edit", id:it.id, rec:it, conf:null, img:null});
+});
+
+/* ================= หน้าสรุป ================= */
+function renderSummary(){
+  renderMonthLabels();
+  const list = monthItems(cur.y, cur.m);
+  const total = list.reduce((s,x)=>s+x.amount, 0);
+  const pm = cur.m===1 ? {y:cur.y-1, m:12} : {y:cur.y, m:cur.m-1};
+  const prevTotal = monthItems(pm.y, pm.m).reduce((s,x)=>s+x.amount, 0);
+  $("#sumTotal").textContent = fmtMoney(total);
+  let sub = `${list.length} รายการ`;
+  if(prevTotal > 0 && total > 0){
+    const pct = Math.round((total - prevTotal) / prevTotal * 100);
+    sub += pct === 0 ? " · เท่ากับเดือนก่อน"
+      : ` · <span class="${pct>0?"delta-up":"delta-down"}">${pct>0?"▲ มากกว่า":"▼ น้อยกว่า"}เดือนก่อน ${Math.abs(pct)}%</span>`;
+  }
+  $("#sumSub").innerHTML = sub;
+
+  const sums = CATS.map(c=>({...c, sum: list.filter(x=>x.category===c.name).reduce((s,x)=>s+x.amount,0)}))
+                   .sort((a,b)=>b.sum-a.sum);
+  if(total <= 0){
+    $("#donut").innerHTML = "";
+    $("#bars").innerHTML = `<div class="empty"><div class="big">📊</div>ยังไม่มีข้อมูลในเดือนนี้</div>`;
+    return;
+  }
+  // กราฟวงแหวน SVG
+  const R = 70, SW = 28, C = 2*Math.PI*R;
+  let acc = 0, arcs = "";
+  for(const s of sums){
+    if(s.sum<=0) continue;
+    const len = s.sum/total*C;
+    arcs += `<circle r="${R}" cx="100" cy="100" fill="none" stroke="${s.color}" stroke-width="${SW}"
+      stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-acc}" transform="rotate(-90 100 100)"><title>${s.name}</title></circle>`;
+    acc += len;
+  }
+  $("#donut").innerHTML = `<svg viewBox="0 0 200 200" width="220" height="220" role="img" aria-label="กราฟสัดส่วนรายจ่ายตามหมวด">
+    <circle r="${R}" cx="100" cy="100" fill="none" stroke="#e2e8f0" stroke-width="${SW}"/>
+    ${arcs}
+    <text x="100" y="94" text-anchor="middle" font-size="12" fill="#64748b">รวม</text>
+    <text x="100" y="116" text-anchor="middle" font-size="17" font-weight="800" fill="#0f172a">${Math.round(total).toLocaleString("th-TH")}</text>
+  </svg>`;
+  $("#bars").innerHTML = sums.map(s=>{
+    const pct = s.sum/total*100;
+    return `<div class="row">
+      <div class="top"><span>${s.icon} ${s.name}</span><span class="r">${fmtMoney(s.sum)}<span class="pct">${pct.toFixed(0)}%</span></span></div>
+      <div class="track"><div class="fill" style="width:${pct}%;background:${s.color}"></div></div>
+    </div>`;
+  }).join("");
+}
+
+/* ================= หน้าตั้งค่า ================= */
+function renderSettings(){
+  const s = getSettings();
+  $("#sKey").value = s.key; $("#sModel").value = s.model || DEFAULT_MODEL;
+  $("#dataInfo").textContent = `มีข้อมูลทั้งหมด ${items.length} รายการ`;
+}
+$("#eyeBtn").addEventListener("click", ()=>{ const k = $("#sKey"); k.type = k.type==="password" ? "text" : "password"; });
+$("#saveSetBtn").addEventListener("click", ()=>{
+  const key = $("#sKey").value.trim(), model = $("#sModel").value.trim() || DEFAULT_MODEL;
+  if(key && !key.startsWith("sk-")){ if(!confirm("Key ไม่ได้ขึ้นต้นด้วย sk- ต้องการบันทึกต่อหรือไม่?")) return; }
+  saveJSON(K_SET, {key, model}); toast("บันทึกการตั้งค่าแล้ว");
+});
+$("#testBtn").addEventListener("click", async ()=>{
+  const key = $("#sKey").value.trim(), model = $("#sModel").value.trim() || DEFAULT_MODEL;
+  if(!key){ toast("กรุณาใส่ API Key"); return; }
+  const b = $("#testBtn"); b.disabled = true; b.textContent = "กำลังทดสอบ…";
+  try{
+    const res = await fetch("https://api.openai.com/v1/models/" + encodeURIComponent(model), {headers:{Authorization:"Bearer "+key}});
+    if(res.ok){ saveJSON(K_SET, {key, model}); toast("✓ Key และโมเดลใช้งานได้ (บันทึกแล้ว)"); }
+    else { let j=null; try{ j = await res.json(); }catch{} alert(friendlyApiError(res.status, j?.error?.message)); }
+  }catch{ alert("เชื่อมต่ออินเทอร์เน็ตไม่ได้"); }
+  finally{ b.disabled = false; b.textContent = "ทดสอบ Key"; }
+});
+$("#exportBtn").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify({app:"slip-expense", version:1, exportedAt:new Date().toISOString(), items}, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `expenses-${todayISO()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+});
+$("#importInput").addEventListener("change", async e=>{
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    const arr = Array.isArray(data) ? data : data.items;
+    if(!Array.isArray(arr)) throw 0;
+    let added = 0, updated = 0;
+    for(const r of arr){
+      if(!r || !r.date || !isFinite(Number(r.amount))) continue;
+      const rec = {id:r.id||uid(), payee:String(r.payee||""), amount:Number(r.amount), date:String(r.date),
+        category: CATS.some(c=>c.name===r.category) ? r.category : "อื่นๆ",
+        docType: DOC_TYPES.includes(r.docType) ? r.docType : "ใบเสร็จ", ref:String(r.ref||""), createdAt:r.createdAt||Date.now()};
+      const i = items.findIndex(x=>x.id===rec.id);
+      if(i>=0){ items[i] = rec; updated++; } else { items.push(rec); added++; }
+    }
+    persist(); renderSettings();
+    toast(`นำเข้าแล้ว: เพิ่ม ${added} · อัปเดต ${updated} รายการ`);
+  }catch{ alert("ไฟล์ไม่ถูกต้อง"); }
+});
+$("#clearBtn").addEventListener("click", ()=>{
+  if(!items.length){ toast("ไม่มีข้อมูล"); return; }
+  if(!confirm(`ลบรายจ่ายทั้งหมด ${items.length} รายการ? (แนะนำให้ส่งออกข้อมูลก่อน)`)) return;
+  if(!confirm("ยืนยันอีกครั้ง: ลบแล้วกู้คืนไม่ได้")) return;
+  items = []; persist(); renderSettings(); toast("ลบข้อมูลทั้งหมดแล้ว");
+});
+
+/* ================= เริ่มต้น ================= */
+buildChips();
+show(getSettings().key ? "scan" : "set");
+if(!getSettings().key) toast("เริ่มต้นด้วยการใส่ OpenAI API Key");
+</script>
+</body>
+</html>
